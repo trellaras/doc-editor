@@ -1,0 +1,2143 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<title>DocEditor Studio</title>
+
+<!-- PWA / iOS Home Screen -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="DocEditor">
+<meta name="theme-color" content="#f2f4f7" id="meta-theme">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%231d4ed8'/%3E%3Crect x='42' y='30' width='96' height='120' rx='10' fill='%23ffffff'/%3E%3Crect x='58' y='54' width='64' height='8' rx='4' fill='%231d4ed8'/%3E%3Crect x='58' y='74' width='64' height='7' rx='3.5' fill='%2394a3b8'/%3E%3Crect x='58' y='92' width='52' height='7' rx='3.5' fill='%2394a3b8'/%3E%3Crect x='58' y='110' width='60' height='7' rx='3.5' fill='%23cbd5e1'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%231d4ed8'/%3E%3Crect x='42' y='30' width='96' height='120' rx='10' fill='%23ffffff'/%3E%3Crect x='58' y='54' width='64' height='8' rx='4' fill='%231d4ed8'/%3E%3Crect x='58' y='74' width='64' height='7' rx='3.5' fill='%2394a3b8'/%3E%3Crect x='58' y='92' width='52' height='7' rx='3.5' fill='%2394a3b8'/%3E%3Crect x='58' y='110' width='60' height='7' rx='3.5' fill='%23cbd5e1'/%3E%3C/svg%3E">
+
+<style>
+  :root {
+    --bg: #eef1f5;
+    --surface: #ffffff;
+    --surface-2: #f6f8fb;
+    --border: #d9e0e8;
+    --text: #141920;
+    --muted: #5d6a79;
+    --accent: #1d4ed8;
+    --accent-soft: #e6eeff;
+    --danger: #dc2626;
+    --danger-soft: #fee2e2;
+    --paper: #ffffff;
+    --paper-text: #111827;
+    --shadow: 0 4px 20px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.06);
+    --bar-h: 52px;
+    --tb-h: 50px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bot: env(safe-area-inset-bottom, 0px);
+  }
+  [data-theme="dark"] {
+    --bg: #12161c;
+    --surface: #1b212a;
+    --surface-2: #242b36;
+    --border: #323b49;
+    --text: #edf2f7;
+    --muted: #98a6b5;
+    --accent: #60a5fa;
+    --accent-soft: #1e2f4a;
+    --danger: #f87171;
+    --danger-soft: #3f1d1d;
+    --shadow: 0 6px 26px rgba(0, 0, 0, 0.45);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button, select, input {
+    font-family: inherit;
+    font-size: 15px;
+    color: inherit;
+    touch-action: manipulation;
+  }
+  button {
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  /* App Shell */
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    width: 100%;
+    position: relative;
+  }
+
+  /* Top App Bar */
+  #topbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: calc(6px + var(--safe-top)) 10px 6px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    min-height: calc(var(--bar-h) + var(--safe-top));
+    z-index: 20;
+    flex-shrink: 0;
+  }
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    color: var(--text);
+    flex-shrink: 0;
+  }
+  .icon-btn:active { background: var(--surface-2); }
+  .icon-btn.on { background: var(--accent-soft); color: var(--accent); }
+  .icon-btn:disabled { opacity: 0.35; }
+
+  .doc-meta {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+    padding: 2px 4px;
+    border-radius: 8px;
+  }
+  .doc-meta:active { background: var(--surface-2); }
+  #doc-title {
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.25;
+  }
+  #doc-sub {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.2;
+    margin-top: 1px;
+  }
+
+  /* Status Bar (compact pill line) */
+  #status-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 14px;
+    font-size: 11.5px;
+    color: var(--muted);
+    background: var(--bg);
+    border-bottom: 1px solid rgba(0,0,0,0.03);
+    flex-shrink: 0;
+    gap: 8px;
+  }
+  #status-strip span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #table-pill {
+    display: none;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 11px;
+  }
+  #table-pill.show { display: inline-block; }
+
+  /* Workspace Scroll Area */
+  #workspace {
+    flex: 1;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 12px 10px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* Paper Canvas */
+  #paper-wrap {
+    width: 100%;
+    max-width: 820px;
+    display: flex;
+    justify-content: center;
+    transform-origin: top center;
+  }
+  #paper {
+    width: 100%;
+    min-height: 76vh;
+    background: var(--paper);
+    color: var(--paper-text);
+    box-shadow: var(--shadow);
+    border-radius: 6px;
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+  #paper.guides #editor {
+    outline: 1px dashed #cbd5e1;
+    outline-offset: 2px;
+  }
+  .hf-line {
+    font-size: 10.5pt;
+    color: #64748b;
+    min-height: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  #header-view { margin-bottom: 10px; border-bottom: 1px solid transparent; }
+  #header-view:not(:empty) { border-bottom-color: #e2e8f0; padding-bottom: 5px; }
+  #footer-view { margin-top: auto; padding-top: 10px; border-top: 1px solid transparent; }
+  #footer-view:not(:empty) { border-top-color: #e2e8f0; padding-top: 5px; }
+
+  #editor {
+    flex: 1;
+    outline: none;
+    font-family: "Times New Roman", Georgia, serif;
+    font-size: 12pt;
+    line-height: 1.45;
+    color: var(--paper-text);
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    min-height: 55vh;
+    caret-color: var(--accent);
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  #editor:empty::before {
+    content: attr(data-placeholder);
+    color: #94a3b8;
+    pointer-events: none;
+  }
+  #editor h1 { font-size: 20pt; color: #1F3864; margin: 0.45em 0 0.25em; line-height: 1.2; }
+  #editor h2 { font-size: 16pt; color: #2F5496; margin: 0.45em 0 0.25em; line-height: 1.25; }
+  #editor h3 { font-size: 14pt; color: #2F5496; margin: 0.4em 0 0.2em; line-height: 1.3; }
+  #editor p { margin: 0 0 0.45em; }
+  #editor ul, #editor ol { margin: 0.3em 0 0.5em; padding-left: 1.6em; }
+  #editor img { max-width: 100%; height: auto; border-radius: 4px; margin: 6px 0; }
+  #editor hr { border: 0; border-top: 1.5px solid #cbd5e1; margin: 14px 0; }
+  #editor a { color: #1d4ed8; text-decoration: underline; }
+  #editor table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 10px 0;
+    table-layout: fixed;
+  }
+  #editor td, #editor th {
+    border: 1px solid #94a3b8;
+    padding: 6px 8px;
+    vertical-align: top;
+    word-wrap: break-word;
+    min-width: 36px;
+  }
+
+  /* Bottom Formatting Toolbar */
+  #toolbar {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 6px 8px calc(6px + var(--safe-bot));
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    flex-shrink: 0;
+    z-index: 20;
+  }
+  #toolbar::-webkit-scrollbar { display: none; }
+  .tb-btn {
+    min-width: 40px;
+    height: 38px;
+    padding: 0 8px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid transparent;
+    flex-shrink: 0;
+  }
+  .tb-btn:active { transform: scale(0.95); }
+  .tb-btn.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  .tb-btn.primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .tb-sep {
+    width: 1px;
+    height: 24px;
+    background: var(--border);
+    margin: 0 3px;
+    flex-shrink: 0;
+  }
+
+  /* Bottom Sheets / Modals */
+  #backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.38);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s ease;
+    z-index: 40;
+  }
+  #backdrop.open { opacity: 1; pointer-events: auto; }
+
+  .sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-height: 82dvh;
+    background: var(--surface);
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -8px 36px rgba(15, 23, 42, 0.18);
+    transform: translateY(104%);
+    transition: transform .25s cubic-bezier(.2, .85, .25, 1);
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: calc(14px + var(--safe-bot));
+  }
+  .sheet.open { transform: translateY(0); }
+  .sheet-grab {
+    width: 40px;
+    height: 5px;
+    border-radius: 99px;
+    background: var(--border);
+    margin: 10px auto 4px;
+    flex-shrink: 0;
+  }
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 18px 10px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .sheet-head h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .sheet-close {
+    padding: 6px 10px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--accent);
+    border-radius: 8px;
+  }
+  .sheet-body {
+    padding: 14px 18px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Sheet Controls */
+  .field-lbl {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin: 12px 0 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .field-lbl:first-child { margin-top: 0; }
+  .row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .row.wrap { flex-wrap: wrap; }
+  .chip {
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-size: 14px;
+    font-weight: 500;
+    flex: 1;
+    min-width: 72px;
+    text-align: center;
+  }
+  .chip.on {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .btn {
+    padding: 11px 14px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-size: 14.5px;
+    font-weight: 600;
+    text-align: center;
+    flex: 1;
+  }
+  .btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .btn.danger {
+    background: var(--danger-soft);
+    border-color: transparent;
+    color: var(--danger);
+  }
+  .btn:active { opacity: 0.85; }
+  .inp, .sel {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    font-size: 15px;
+    color: var(--text);
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .swatch {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+  }
+  .swatch.none {
+    background: linear-gradient(135deg, transparent 44%, #dc2626 44%, #dc2626 56%, transparent 56%), #fff;
+  }
+  .menu-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .menu-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    font-size: 15px;
+    font-weight: 500;
+    text-align: left;
+  }
+  .menu-item:active { opacity: 0.8; }
+  .menu-item span.sub { font-size: 12.5px; color: var(--muted); }
+
+  .doc-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid transparent;
+    margin-bottom: 6px;
+  }
+  .doc-item.current { border-color: var(--accent); background: var(--accent-soft); }
+  .doc-item-info { flex: 1; min-width: 0; text-align: left; }
+  .doc-item-title { font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .doc-item-meta { font-size: 11.5px; color: var(--muted); }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .stat-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    text-align: center;
+  }
+  .stat-box strong { display: block; font-size: 24px; color: var(--accent); }
+  .stat-box span { font-size: 12px; color: var(--muted); }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .toggle-row:last-child { border-bottom: 0; }
+  .switch {
+    position: relative;
+    width: 48px;
+    height: 28px;
+    flex-shrink: 0;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute;
+    inset: 0;
+    background: var(--border);
+    border-radius: 99px;
+    transition: .2s;
+  }
+  .slider::before {
+    content: "";
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    left: 3px;
+    top: 3px;
+    border-radius: 50%;
+    background: #fff;
+    transition: .2s;
+  }
+  .switch input:checked + .slider { background: var(--accent); }
+  .switch input:checked + .slider::before { transform: translateX(20px); }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    left: 50%;
+    top: calc(16px + var(--safe-top));
+    transform: translateX(-50%) translateY(-80px);
+    background: #111827;
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 500;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.22);
+    transition: transform .22s ease;
+    z-index: 80;
+    pointer-events: none;
+    max-width: 90vw;
+    text-align: center;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Print Styles */
+  @media print {
+    html, body, #app, #workspace, #paper-wrap {
+      height: auto !important;
+      overflow: visible !important;
+      background: #fff !important;
+      display: block !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      transform: none !important;
+      max-width: none !important;
+      width: 100% !important;
+    }
+    #topbar, #status-strip, #toolbar, #backdrop, .sheet, #toast { display: none !important; }
+    #paper {
+      box-shadow: none !important;
+      border-radius: 0 !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      min-height: auto !important;
+      width: 100% !important;
+    }
+    #editor { outline: none !important; display: table-row-group; min-height: 0; }
+    #paper { display: table !important; }
+    #header-view { display: table-header-group; }
+    #footer-view { display: table-footer-group; }
+  }
+</style>
+<style id="dynamic-print-style">@page { size: A4 portrait; margin: 25.4mm; }</style>
+</head>
+<body>
+<div id="app">
+  <!-- Top Bar -->
+  <header id="topbar">
+    <button class="icon-btn" id="btn-docs" aria-label="Έγγραφα" title="Έγγραφα">☰</button>
+    <button class="doc-meta" id="btn-rename" type="button">
+      <div id="doc-title">Χωρίς τίτλο</div>
+      <div id="doc-sub">Αυτόματη αποθήκευση ενεργή</div>
+    </button>
+    <button class="icon-btn" id="btn-undo" aria-label="Αναίρεση" title="Αναίρεση">↶</button>
+    <button class="icon-btn" id="btn-redo" aria-label="Επανάληψη" title="Επανάληψη">↷</button>
+    <button class="icon-btn" id="btn-more" aria-label="Περισσότερα" title="Περισσότερα">⋯</button>
+  </header>
+
+  <!-- Compact Info Strip -->
+  <div id="status-strip">
+    <span id="status-counts">0 λέξεις · A4 · 100%</span>
+    <button id="table-pill" type="button">Πίνακας ▾</button>
+  </div>
+
+  <!-- Paper Workspace -->
+  <main id="workspace">
+    <div id="paper-wrap">
+      <article id="paper">
+        <div id="header-view" class="hf-line"></div>
+        <div id="editor" contenteditable="true" spellcheck="true" lang="el" data-placeholder="Ξεκίνησε να γράφεις εδώ…"></div>
+        <div id="footer-view" class="hf-line"></div>
+      </article>
+    </div>
+  </main>
+
+  <!-- Bottom Formatting Toolbar -->
+  <nav id="toolbar" aria-label="Εργαλεία μορφοποίησης">
+    <button class="tb-btn primary" id="tb-format" title="Στυλ & Γραμματοσειρά">Aa</button>
+    <button class="tb-btn" data-cmd="bold" title="Έντονα"><b>B</b></button>
+    <button class="tb-btn" data-cmd="italic" title="Πλάγια"><i>I</i></button>
+    <button class="tb-btn" data-cmd="underline" title="Υπογράμμιση"><u>U</u></button>
+    <button class="tb-btn" data-cmd="strikeThrough" title="Διαγράμμιση"><s>S</s></button>
+    <button class="tb-btn" data-cmd="superscript" title="Εκθέτης">x²</button>
+    <button class="tb-btn" data-cmd="subscript" title="Δείκτης">x₂</button>
+    <div class="tb-sep"></div>
+    <button class="tb-btn" id="tb-align-left" data-cmd="justifyLeft" title="Αριστερά">⫷</button>
+    <button class="tb-btn" id="tb-align-center" data-cmd="justifyCenter" title="Κέντρο">≡</button>
+    <button class="tb-btn" id="tb-align-right" data-cmd="justifyRight" title="Δεξιά">⫸</button>
+    <button class="tb-btn" id="tb-align-justify" data-cmd="justifyFull" title="Πλήρης στοίχιση">☰</button>
+    <div class="tb-sep"></div>
+    <button class="tb-btn" data-cmd="insertUnorderedList" title="Κουκκίδες">•≡</button>
+    <button class="tb-btn" data-cmd="insertOrderedList" title="Αρίθμηση">1.</button>
+    <button class="tb-btn" data-cmd="outdent" title="Μείωση εσοχής">⇤</button>
+    <button class="tb-btn" data-cmd="indent" title="Αύξηση εσοχής">⇥</button>
+    <div class="tb-sep"></div>
+    <button class="tb-btn" id="tb-insert" title="Εισαγωγή">＋</button>
+    <button class="tb-btn" id="tb-find" title="Εύρεση & Αντικατάσταση">🔍</button>
+    <button class="tb-btn" data-cmd="removeFormat" title="Καθαρισμός μορφοποίησης">⌫</button>
+  </nav>
+</div>
+
+<!-- Backdrop -->
+<div id="backdrop"></div>
+
+<!-- Hidden File Inputs -->
+<input type="file" id="file-open-input" accept=".docx,.html,.htm,.txt,.md" hidden>
+<input type="file" id="img-insert-input" accept="image/*" hidden>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- SHEET: Format (Aa) -->
+<section class="sheet" id="sheet-format">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head"><h2>Στυλ &amp; Γραμματοσειρά</h2><button class="sheet-close" data-close>Έτοιμο</button></div>
+  <div class="sheet-body">
+    <div class="field-lbl">Στυλ παραγράφου</div>
+    <div class="row wrap">
+      <button class="chip" data-style="P">Κανονικό</button>
+      <button class="chip" data-style="TITLE">Τίτλος</button>
+      <button class="chip" data-style="SUB">Υπότιτλος</button>
+      <button class="chip" data-style="H1">H1</button>
+      <button class="chip" data-style="H2">H2</button>
+      <button class="chip" data-style="H3">H3</button>
+    </div>
+
+    <div class="field-lbl">Γραμματοσειρά &amp; Μέγεθος</div>
+    <div class="row">
+      <select class="sel" id="fmt-font" style="flex:1.6">
+        <option value="Times New Roman, Georgia, serif">Times New Roman</option>
+        <option value="Georgia, serif">Georgia</option>
+        <option value="-apple-system, Helvetica Neue, sans-serif">System (San Francisco)</option>
+        <option value="Arial, Helvetica, sans-serif">Arial</option>
+        <option value="Verdana, sans-serif">Verdana</option>
+        <option value="Palatino, Book Antiqua, serif">Palatino</option>
+        <option value="Courier New, monospace">Courier New</option>
+      </select>
+      <div class="row" style="flex:1; gap:4px">
+        <button class="btn" id="fmt-size-dec" style="padding:9px 0">−</button>
+        <div id="fmt-size-val" style="min-width:42px; text-align:center; font-weight:700; font-size:14px">12pt</div>
+        <button class="btn" id="fmt-size-inc" style="padding:9px 0">＋</button>
+      </div>
+    </div>
+
+    <div class="field-lbl">Χρώμα κειμένου</div>
+    <div class="swatches" id="text-colors"></div>
+
+    <div class="field-lbl">Επισήμανση (Highlight)</div>
+    <div class="swatches" id="bg-colors"></div>
+
+    <div class="field-lbl">Παράγραφος (Διάστιχο &amp; Εσοχές)</div>
+    <div class="grid-2">
+      <div>
+        <label style="font-size:12px;color:var(--muted)">Διάστιχο</label>
+        <select class="sel" id="fmt-lh">
+          <option value="1.15">1.15</option>
+          <option value="1.3">1.3</option>
+          <option value="1.45" selected>1.45 (Κανονικό)</option>
+          <option value="1.75">1.75</option>
+          <option value="2.0">2.0 (Διπλό)</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size:12px;color:var(--muted)">Διάστημα μετά (pt)</label>
+        <input class="inp" type="number" id="fmt-space-after" min="0" max="60" value="6">
+      </div>
+      <div>
+        <label style="font-size:12px;color:var(--muted)">Εσοχή 1ης γραμμής (cm)</label>
+        <input class="inp" type="number" id="fmt-first-indent" min="0" max="5" step="0.25" value="0">
+      </div>
+      <div>
+        <label style="font-size:12px;color:var(--muted)">Αριστερή εσοχή (cm)</label>
+        <input class="inp" type="number" id="fmt-left-indent" min="0" max="8" step="0.25" value="0">
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn primary" id="fmt-apply-para">Εφαρμογή παραγράφου</button>
+      <button class="btn" id="fmt-clear">Καθαρισμός</button>
+    </div>
+  </div>
+</section>
+
+<!-- SHEET: Insert (+) -->
+<section class="sheet" id="sheet-insert">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head"><h2>Εισαγωγή</h2><button class="sheet-close" data-close>Κλείσιμο</button></div>
+  <div class="sheet-body">
+    <div class="field-lbl">Νέος πίνακας</div>
+    <div class="row">
+      <div style="flex:1">
+        <label style="font-size:12px;color:var(--muted)">Γραμμές</label>
+        <input class="inp" type="number" id="ins-rows" min="1" max="20" value="3">
+      </div>
+      <div style="flex:1">
+        <label style="font-size:12px;color:var(--muted)">Στήλες</label>
+        <input class="inp" type="number" id="ins-cols" min="1" max="10" value="3">
+      </div>
+      <button class="btn primary" id="ins-table-btn" style="margin-top:18px">Εισαγωγή</button>
+    </div>
+
+    <div class="field-lbl">Άλλα στοιχεία</div>
+    <div class="menu-list">
+      <button class="menu-item" id="ins-image-btn"><span>🖼️ Εικόνα από Φωτογραφίες / Αρχεία</span><span class="sub">›</span></button>
+      <button class="menu-item" id="ins-link-btn"><span>🔗 Σύνδεσμος (Link)</span><span class="sub">›</span></button>
+      <button class="menu-item" id="ins-hr-btn"><span>― Οριζόντια γραμμή</span><span class="sub">›</span></button>
+      <button class="menu-item" id="ins-date-btn"><span>📅 Ημερομηνία &amp; Ώρα</span><span class="sub">›</span></button>
+    </div>
+  </div>
+</section>
+
+<!-- SHEET: Table Tools -->
+<section class="sheet" id="sheet-table">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head"><h2>Εργαλεία Πίνακα</h2><button class="sheet-close" data-close>Έτοιμο</button></div>
+  <div class="sheet-body">
+    <div class="field-lbl">Γραμμές &amp; Στήλες</div>
+    <div class="grid-2">
+      <button class="btn" id="tbl-row-above">＋ Γραμμή πάνω</button>
+      <button class="btn" id="tbl-row-below">＋ Γραμμή κάτω</button>
+      <button class="btn" id="tbl-col-left">＋ Στήλη αριστερά</button>
+      <button class="btn" id="tbl-col-right">＋ Στήλη δεξιά</button>
+      <button class="btn danger" id="tbl-del-row">− Διαγρ. γραμμής</button>
+      <button class="btn danger" id="tbl-del-col">− Διαγρ. στήλης</button>
+    </div>
+    <div class="field-lbl">Ιδιότητες πίνακα</div>
+    <div class="grid-2">
+      <div>
+        <label style="font-size:12px;color:var(--muted)">Περίγραμμα (px)</label>
+        <input class="inp" type="number" id="tbl-border-w" min="0" max="6" value="1">
+      </div>
+      <div>
+        <label style="font-size:12px;color:var(--muted)">Χρώμα κελιού</label>
+        <input class="inp" type="color" id="tbl-cell-bg" value="#ffffff" style="padding:4px;height:40px">
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn primary" id="tbl-apply-props">Εφαρμογή</button>
+      <button class="btn danger" id="tbl-del">Διαγραφή πίνακα</button>
+    </div>
+  </div>
+</section>
+
+<!-- SHEET: Find & Replace -->
+<section class="sheet" id="sheet-find">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head"><h2>Εύρεση &amp; Αντικατάσταση</h2><button class="sheet-close" data-close>Κλείσιμο</button></div>
+  <div class="sheet-body">
+    <div class="field-lbl">Αναζήτηση</div>
+    <input class="inp" type="search" id="find-q" placeholder="Κείμενο προς εύρεση…">
+    <div class="field-lbl">Αντικατάσταση με</div>
+    <input class="inp" type="text" id="find-r" placeholder="Νέο κείμενο…">
+    <div class="toggle-row">
+      <span style="font-size:14px">Διάκριση πεζών/κεφαλαίων</span>
+      <label class="switch"><input type="checkbox" id="find-case"><span class="slider"></span></label>
+    </div>
+    <div id="find-status" style="font-size:12.5px;color:var(--muted);min-height:18px;margin:8px 0"></div>
+    <div class="grid-2">
+      <button class="btn" id="find-prev">← Προηγ.</button>
+      <button class="btn primary" id="find-next">Επόμενο →</button>
+      <button class="btn" id="find-replace">Αντικατάσταση</button>
+      <button class="btn" id="find-replace-all">Αντικατάσταση όλων</button>
+    </div>
+  </div>
+</section>
+
+<!-- SHEET: Documents -->
+<section class="sheet" id="sheet-docs">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head"><h2>Έγγραφα</h2><button class="sheet-close" data-close>Κλείσιμο</button></div>
+  <div class="sheet-body">
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn primary" id="doc-new-btn">＋ Νέο έγγραφο</button>
+      <button class="btn" id="doc-import-btn">📂 Άνοιγμα αρχείου</button>
+    </div>
+    <div class="field-lbl">Αποθηκευμένα στο iPhone</div>
+    <div id="docs-list"></div>
+    <div class="field-lbl">Εξαγωγή τρέχοντος εγγράφου</div>
+    <div class="grid-2">
+      <button class="btn" id="exp-docx">⬇ Word (.docx)</button>
+      <button class="btn" id="exp-pdf">🖨 PDF / Εκτύπωση</button>
+      <button class="btn" id="exp-html">⬇ HTML (.html)</button>
+      <button class="btn" id="exp-txt">⬇ Κείμενο (.txt)</button>
+    </div>
+  </div>
+</section>
+
+<!-- SHEET: More / Page Setup / Settings -->
+<section class="sheet" id="sheet-more">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head"><h2>Ρυθμίσεις &amp; Σελίδα</h2><button class="sheet-close" data-close>Έτοιμο</button></div>
+  <div class="sheet-body">
+    <div class="field-lbl">Μέγεθος &amp; Προσανατολισμός</div>
+    <div class="grid-4">
+      <button class="chip" data-psize="A4">A4</button>
+      <button class="chip" data-psize="A5">A5</button>
+      <button class="chip" data-psize="Letter">Letter</button>
+      <button class="chip" data-psize="Legal">Legal</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="chip" data-porient="portrait">Πορτρέτο</button>
+      <button class="chip" data-porient="landscape">Οριζόντιο</button>
+    </div>
+
+    <div class="field-lbl">Περιθώρια (mm)</div>
+    <div class="row" style="margin-bottom:8px">
+      <button class="chip" data-mpreset="normal">Κανονικά</button>
+      <button class="chip" data-mpreset="narrow">Στενά</button>
+      <button class="chip" data-mpreset="wide">Φαρδιά</button>
+    </div>
+    <div class="grid-4">
+      <div><label style="font-size:11px;color:var(--muted)">Πάνω</label><input class="inp" id="m-top" type="number" min="5" max="60" value="25"></div>
+      <div><label style="font-size:11px;color:var(--muted)">Κάτω</label><input class="inp" id="m-bot" type="number" min="5" max="60" value="25"></div>
+      <div><label style="font-size:11px;color:var(--muted)">Αριστ.</label><input class="inp" id="m-left" type="number" min="5" max="60" value="25"></div>
+      <div><label style="font-size:11px;color:var(--muted)">Δεξιά</label><input class="inp" id="m-right" type="number" min="5" max="60" value="25"></div>
+    </div>
+
+    <div class="field-lbl">Κεφαλίδα &amp; Υποσέλιδο</div>
+    <input class="inp" id="hf-header" placeholder="Κεφαλίδα σελίδας…" style="margin-bottom:8px">
+    <input class="inp" id="hf-footer" placeholder="Υποσέλιδο σελίδας…">
+
+    <div class="field-lbl">Ζουμ (<span id="zoom-val">100%</span>)</div>
+    <input type="range" id="zoom-range" min="60" max="180" step="5" value="100" style="width:100%">
+
+    <div class="toggle-row" style="margin-top:8px">
+      <span style="font-size:14.5px">Ορθογραφικός έλεγχος (iOS)</span>
+      <label class="switch"><input type="checkbox" id="opt-spell" checked><span class="slider"></span></label>
+    </div>
+    <div class="toggle-row">
+      <span style="font-size:14.5px">Οδηγοί περιθωρίων</span>
+      <label class="switch"><input type="checkbox" id="opt-guides"><span class="slider"></span></label>
+    </div>
+    <div class="toggle-row">
+      <span style="font-size:14.5px">Σκοτεινό θέμα (Dark UI)</span>
+      <label class="switch"><input type="checkbox" id="opt-dark"><span class="slider"></span></label>
+    </div>
+
+    <div class="field-lbl">Στατιστικά &amp; Ενέργειες</div>
+    <div class="grid-2">
+      <button class="btn" id="btn-stats">📊 Καταμέτρηση λέξεων</button>
+      <button class="btn primary" id="btn-print-quick">🖨 PDF / Εκτύπωση</button>
+    </div>
+  </div>
+</section>
+
+<!-- SHEET: Stats -->
+<section class="sheet" id="sheet-stats">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head"><h2>Στατιστικά εγγράφου</h2><button class="sheet-close" data-close>Κλείσιμο</button></div>
+  <div class="sheet-body">
+    <div class="stat-grid">
+      <div class="stat-box"><strong id="st-words">0</strong><span>Λέξεις</span></div>
+      <div class="stat-box"><strong id="st-chars">0</strong><span>Χαρακτήρες</span></div>
+      <div class="stat-box"><strong id="st-chars-ns">0</strong><span>Χωρίς κενά</span></div>
+      <div class="stat-box"><strong id="st-paras">0</strong><span>Παράγραφοι</span></div>
+      <div class="stat-box"><strong id="st-pages">1</strong><span>Εκτ. σελίδες</span></div>
+      <div class="stat-box"><strong id="st-time">0′</strong><span>Χρόνος ανάγνωσης</span></div>
+    </div>
+  </div>
+</section>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+
+  /* ===================== CONSTANTS & STATE ===================== */
+  const STORAGE_KEY = 'doceditor_v1_docs';
+  const ACTIVE_KEY = 'doceditor_v1_active';
+  const SETTINGS_KEY = 'doceditor_v1_settings';
+
+  const PAGE_MM = {
+    A4: [210, 297],
+    A5: [148, 210],
+    Letter: [215.9, 279.4],
+    Legal: [215.9, 355.6]
+  };
+  const MARGIN_PRESETS = {
+    normal: [25.4, 25.4, 25.4, 25.4],
+    narrow: [12.7, 12.7, 12.7, 12.7],
+    wide: [25.4, 25.4, 50.8, 50.8]
+  };
+  const TEXT_COLORS = ['#111827', '#374151', '#1d4ed8', '#1F3864', '#0f766e', '#15803d', '#b45309', '#dc2626', '#7e22ce', '#be185d'];
+  const BG_COLORS = [null, '#fef08a', '#bbf7d0', '#bfdbfe', '#fde68a', '#fecaca', '#e9d5ff', '#e2e8f0'];
+
+  let docs = [];
+  let activeId = null;
+  let settings = {
+    pageSize: 'A4',
+    orientation: 'portrait',
+    margins: [25, 25, 25, 25], // top, bottom, left, right (mm)
+    zoom: 100,
+    spellcheck: true,
+    guides: false,
+    dark: false
+  };
+  let savedRange = null;
+  let saveTimer = 0;
+  let curFontPt = 12;
+  let findMatches = [];
+  let findIdx = -1;
+
+  const editor = $('editor');
+
+  /* ===================== TOAST ===================== */
+  let toastTimer = 0;
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  const OK_TAGS = /^(P|DIV|BR|SPAN|B|STRONG|I|EM|U|S|STRIKE|SUP|SUB|H[1-6]|UL|OL|LI|TABLE|TBODY|THEAD|TFOOT|TR|TD|TH|A|IMG|HR|FONT|BLOCKQUOTE)$/;
+  const OK_ATTR = { style: v => !/url\s*\(|expression|@import|\\/i.test(v), href: v => /^(https?:|mailto:|#)/i.test(v),
+    src: v => /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(v), alt: () => true, colspan: v => /^\d+$/.test(v),
+    rowspan: v => /^\d+$/.test(v), color: () => true, size: () => true, face: () => true };
+  function sanitize(html) {
+    const src = new DOMParser().parseFromString(String(html), 'text/html');
+    const out = document.implementation.createHTMLDocument('');
+    const copy = (from, to) => from.childNodes.forEach(n => {
+      if (n.nodeType === 3) return to.appendChild(out.createTextNode(n.nodeValue));
+      if (n.nodeType !== 1 || /^(SCRIPT|STYLE|TEMPLATE|IFRAME|OBJECT|NOSCRIPT)$/i.test(n.tagName)) return;
+      if (!OK_TAGS.test(n.tagName)) return copy(n, to);
+      const el = out.createElement(n.tagName);
+      Array.from(n.attributes).forEach(a => { if (Object.hasOwn(OK_ATTR, a.name) && OK_ATTR[a.name](a.value)) el.setAttribute(a.name, a.value); });
+      to.appendChild(el); copy(n, el);
+    });
+    copy(src.body, out.body);
+    return out.body.innerHTML;
+  }
+
+  let hist = [], histAt = 0, readOnly = false;
+  function record() {
+    const h = editor.innerHTML;
+    if (h === hist[histAt]) return;
+    hist = hist.slice(0, histAt + 1); hist.push(h);
+    if (hist.length > 60) hist.shift();
+    histAt = hist.length - 1;
+  }
+  function travel(step) {
+    record();
+    const next = histAt + step;
+    if (next < 0 || next >= hist.length) return;
+    histAt = next; editor.innerHTML = hist[histAt]; savedRange = null;
+    scheduleSave(); updateStatus();
+  }
+
+  /* ===================== STORAGE ===================== */
+  function uid() { return 'd_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+  function loadStorage() {
+    try {
+      const s = localStorage.getItem(SETTINGS_KEY);
+      if (s) settings = Object.assign({}, settings, JSON.parse(s));
+    } catch (e) {}
+    let raw = null;
+    try {
+      raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        docs = JSON.parse(raw);
+        if (!Array.isArray(docs) || !docs.every(x => x && x.id)) throw new Error('bad data');
+      }
+    } catch (e) {
+      docs = [];
+      try { localStorage.setItem(STORAGE_KEY + '_backup_' + Date.now(), raw); toast('Τα παλιά δεδομένα ήταν κατεστραμμένα. Κρατήθηκε αντίγραφο.'); }
+      catch (x) { readOnly = true; toast('Πρόβλημα αποθήκευσης: δεν θα γραφτεί τίποτα'); }
+    }
+    if (!Array.isArray(docs) || docs.length === 0) {
+      docs = [{
+        id: uid(),
+        title: 'Χωρίς τίτλο',
+        html: '<p><br></p>',
+        header: '',
+        footer: '',
+        updated: Date.now()
+      }];
+    }
+    let lastId = null;
+    try { lastId = localStorage.getItem(ACTIVE_KEY); } catch (e) {}
+    activeId = docs.some(x => x.id === lastId) ? lastId : docs[0].id;
+  }
+
+  function currentDoc() {
+    return docs.find(x => x.id === activeId) || docs[0];
+  }
+
+  function persistDocs() {
+    if (readOnly) return false;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(docs));
+      localStorage.setItem(ACTIVE_KEY, activeId);
+      return true;
+    } catch (e) {
+      toast('Περιορισμένος χώρος αποθήκευσης (δοκίμασε εξαγωγή αρχείου)');
+      return false;
+    }
+  }
+
+  function persistSettings() {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {}
+  }
+
+  function scheduleSave() {
+    $('doc-sub').textContent = 'Αποθήκευση…';
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flush, 450);
+  }
+  function flush() {
+    clearTimeout(saveTimer); saveTimer = 0;
+    record();
+    const d = currentDoc();
+    d.html = editor.innerHTML;
+    d.updated = Date.now();
+    const t = new Date().toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' });
+    $('doc-sub').textContent = persistDocs() ? 'Αποθηκεύτηκε ' + t : '⚠ ΔΕΝ αποθηκεύτηκε';
+  }
+  window.addEventListener('pagehide', () => { if (saveTimer) flush(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && saveTimer) flush(); });
+
+  function loadDoc(id) {
+    if (saveTimer) flush();
+    const prev = currentDoc();
+    if (prev && prev.id !== id) {
+      prev.html = editor.innerHTML;
+      prev.updated = Date.now();
+    }
+    activeId = id;
+    const d = currentDoc();
+    $('doc-title').textContent = d.title;
+    editor.innerHTML = sanitize(d.html || '<p><br></p>');
+    hist = [editor.innerHTML]; histAt = 0; savedRange = null;
+    $('header-view').textContent = d.header || '';
+    $('footer-view').textContent = d.footer || '';
+    $('hf-header').value = d.header || '';
+    $('hf-footer').value = d.footer || '';
+    persistDocs();
+    updateStatus();
+  }
+
+  /* ===================== SETTINGS & PAGE GEOMETRY ===================== */
+  function applySettingsUI() {
+    document.documentElement.setAttribute('data-theme', settings.dark ? 'dark' : 'light');
+    $('meta-theme').content = settings.dark ? '#1b212a' : '#f2f4f7';
+    $('opt-dark').checked = settings.dark;
+    $('opt-spell').checked = settings.spellcheck;
+    $('opt-guides').checked = settings.guides;
+    editor.setAttribute('spellcheck', settings.spellcheck ? 'true' : 'false');
+    $('paper').classList.toggle('guides', settings.guides);
+
+    document.querySelectorAll('[data-psize]').forEach(b => b.classList.toggle('on', b.dataset.psize === settings.pageSize));
+    document.querySelectorAll('[data-porient]').forEach(b => b.classList.toggle('on', b.dataset.porient === settings.orientation));
+
+    $('m-top').value = Math.round(settings.margins[0]);
+    $('m-bot').value = Math.round(settings.margins[1]);
+    $('m-left').value = Math.round(settings.margins[2]);
+    $('m-right').value = Math.round(settings.margins[3]);
+
+    // Scale visual padding subtly for mobile readability
+    const [mt, mb, ml, mr] = settings.margins;
+    const pxScale = 0.72;
+    $('paper').style.padding = `${Math.max(10, Math.round(mt * pxScale))}px ${Math.max(10, Math.round(mr * pxScale))}px ${Math.max(10, Math.round(mb * pxScale))}px ${Math.max(10, Math.round(ml * pxScale))}px`;
+
+    // Zoom
+    $('zoom-range').value = settings.zoom;
+    $('zoom-val').textContent = settings.zoom + '%';
+    const scale = settings.zoom / 100;
+    $('paper-wrap').style.transform = scale === 1 ? '' : `scale(${scale})`;
+    $('paper-wrap').style.width = scale > 1 ? `${Math.round(100 / scale)}%` : '100%';
+
+    // Dynamic print @page rule
+    $('dynamic-print-style').textContent =
+      `@page { size: ${settings.pageSize} ${settings.orientation}; margin: ${mt}mm ${mr}mm ${mb}mm ${ml}mm; }`;
+
+    updateStatus();
+  }
+
+  /* ===================== SELECTION SAVE / RESTORE ===================== */
+  function saveSelection() {
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0) {
+      const r = sel.getRangeAt(0);
+      if (editor.contains(r.commonAncestorContainer)) {
+        savedRange = r.cloneRange();
+      }
+    }
+  }
+  function restoreSelection() {
+    editor.focus({ preventScroll: true });
+    if (savedRange) {
+      try {
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(savedRange);
+      } catch (e) {}
+    }
+  }
+
+  document.addEventListener('selectionchange', () => {
+    saveSelection();
+    syncToolbar();
+    checkTableContext();
+  });
+
+  /* ===================== COMMANDS & FORMATTING ===================== */
+  function exec(cmd, val = null) {
+    restoreSelection();
+    try {
+      document.execCommand(cmd, false, val);
+    } catch (e) {}
+    saveSelection();
+    syncToolbar();
+    scheduleSave();
+    updateStatus();
+  }
+
+  document.querySelectorAll('#toolbar [data-cmd]').forEach(btn => {
+    btn.addEventListener('pointerdown', e => e.preventDefault());
+    btn.addEventListener('click', () => exec(btn.dataset.cmd));
+  });
+
+  $('btn-undo').addEventListener('pointerdown', e => e.preventDefault());
+  $('btn-undo').onclick = () => travel(-1);
+  $('btn-redo').addEventListener('pointerdown', e => e.preventDefault());
+  $('btn-redo').onclick = () => travel(1);
+
+  function syncToolbar() {
+    const cmds = ['bold', 'italic', 'underline', 'strikeThrough', 'superscript', 'subscript',
+      'justifyLeft', 'justifyCenter', 'justifyRight', 'justifyFull',
+      'insertUnorderedList', 'insertOrderedList'];
+    cmds.forEach(c => {
+      const btn = document.querySelector(`#toolbar [data-cmd="${c}"]`);
+      if (!btn) return;
+      let state = false;
+      try { state = document.queryCommandState(c); } catch (e) {}
+      btn.classList.toggle('active', !!state);
+    });
+  }
+
+  function applyParagraphStyle(kind) {
+    restoreSelection();
+    if (kind === 'P') {
+      document.execCommand('formatBlock', false, 'P');
+      execInlineSize(12);
+    } else if (kind === 'H1' || kind === 'H2' || kind === 'H3') {
+      document.execCommand('formatBlock', false, kind);
+    } else if (kind === 'TITLE') {
+      document.execCommand('formatBlock', false, 'P');
+      execInlineStyle({ fontSize: '26pt', fontWeight: '700', color: '#111827' });
+    } else if (kind === 'SUB') {
+      document.execCommand('formatBlock', false, 'P');
+      execInlineStyle({ fontSize: '15pt', fontStyle: 'italic', color: '#595959' });
+    }
+    scheduleSave();
+    updateStatus();
+    toast('Εφαρμόστηκε στυλ');
+  }
+
+  function execInlineSize(pt) {
+    curFontPt = Math.max(6, Math.min(72, pt));
+    $('fmt-size-val').textContent = curFontPt + 'pt';
+    execInlineStyle({ fontSize: curFontPt + 'pt' });
+  }
+
+  function execInlineStyle(styles) {
+    restoreSelection();
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return;
+    const range = sel.getRangeAt(0);
+    if (range.collapsed) {
+      const b = closestBlock(range.startContainer);
+      if (b && b !== editor) {
+        Object.assign(b.style, styles);
+      } else {
+        const kids = Array.from(editor.childNodes);
+        const block = n => /^(P|DIV|H[1-6]|UL|OL|TABLE|HR|BLOCKQUOTE)$/.test(n.nodeName);
+        let at = range.startContainer === editor ? Math.min(range.startOffset, kids.length - 1) : kids.findIndex(k => k.contains(range.startContainer));
+        at = Math.max(0, at);
+        let target = kids[at];
+        if (!target || !block(target)) {
+          let a = at, z = at;
+          while (a > 0 && !block(kids[a - 1])) a--;
+          while (z < kids.length - 1 && !block(kids[z + 1])) z++;
+          target = document.createElement('p');
+          editor.insertBefore(target, kids[a] || null);
+          kids.slice(a, z + 1).forEach(k => target.appendChild(k));
+          if (!target.firstChild) target.innerHTML = '<br>';
+          sel.collapse(target, 0);
+        }
+        Object.assign(target.style, styles);
+      }
+      scheduleSave();
+      return;
+    }
+    const span = document.createElement('span');
+    Object.assign(span.style, styles);
+    try {
+      span.appendChild(range.extractContents());
+      range.insertNode(span);
+      sel.removeAllRanges();
+      const nr = document.createRange();
+      nr.selectNodeContents(span);
+      sel.addRange(nr);
+      savedRange = nr.cloneRange();
+    } catch (e) {}
+    scheduleSave();
+  }
+
+  function closestBlock(node) {
+    let n = node && node.nodeType === 3 ? node.parentElement : node;
+    while (n && n !== editor) {
+      if (/^(P|DIV|H1|H2|H3|LI|TD|TH)$/.test(n.tagName)) return n;
+      n = n.parentElement;
+    }
+    return editor;
+  }
+
+  // Format Sheet Controls
+  document.querySelectorAll('[data-style]').forEach(btn => {
+    btn.onclick = () => applyParagraphStyle(btn.dataset.style);
+  });
+  $('fmt-font').onchange = () => {
+    execInlineStyle({ fontFamily: $('fmt-font').value });
+    toast('Άλλαξε γραμματοσειρά');
+  };
+  $('fmt-size-dec').onclick = () => execInlineSize(curFontPt - 1);
+  $('fmt-size-inc').onclick = () => execInlineSize(curFontPt + 1);
+  $('fmt-clear').onclick = () => { exec('removeFormat'); toast('Καθαρίστηκε η μορφοποίηση'); };
+
+  $('fmt-apply-para').onclick = () => {
+    restoreSelection();
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return;
+    const range = sel.getRangeAt(0);
+    let targets = Array.from(editor.querySelectorAll('p,div,h1,h2,h3,li,td,th'))
+      .filter(el => range.intersectsNode(el) && !el.querySelector('p,div,h1,h2,h3,li'));
+    if (!targets.length) { execInlineStyle({ lineHeight: $('fmt-lh').value }); targets = [closestBlock(sel.getRangeAt(0).startContainer)].filter(b => b !== editor); }
+    targets.forEach(el => {
+      el.style.lineHeight = $('fmt-lh').value;
+      el.style.marginBottom = ($('fmt-space-after').value || 0) + 'pt';
+      el.style.textIndent = ($('fmt-first-indent').value || 0) + 'cm';
+      el.style.marginLeft = ($('fmt-left-indent').value || 0) + 'cm';
+    });
+    scheduleSave();
+    toast('Εφαρμόστηκε η παράγραφος');
+  };
+
+  function renderSwatches() {
+    const tc = $('text-colors');
+    TEXT_COLORS.forEach(c => {
+      const b = document.createElement('button');
+      b.className = 'swatch';
+      b.style.background = c;
+      b.setAttribute('aria-label', c);
+      b.onclick = () => { exec('foreColor', c); toast('Χρώμα κειμένου'); };
+      tc.appendChild(b);
+    });
+    const bc = $('bg-colors');
+    BG_COLORS.forEach(c => {
+      const b = document.createElement('button');
+      b.className = 'swatch' + (c === null ? ' none' : '');
+      if (c) b.style.background = c;
+      b.setAttribute('aria-label', c || 'none');
+      b.onclick = () => {
+        if (c === null) { exec('hiliteColor', 'transparent'); toast('Αφαιρέθηκε η επισήμανση'); }
+        else { exec('hiliteColor', c); toast('Εφαρμόστηκε επισήμανση'); }
+      };
+      bc.appendChild(b);
+    });
+  }
+
+  /* ===================== INSERT ===================== */
+  $('ins-table-btn').onclick = () => {
+    const r = Math.max(1, Math.min(20, parseInt($('ins-rows').value, 10) || 3));
+    const c = Math.max(1, Math.min(10, parseInt($('ins-cols').value, 10) || 3));
+    let html = '<table><tbody>';
+    for (let i = 0; i < r; i++) {
+      html += '<tr>';
+      for (let j = 0; j < c; j++) html += '<td><br></td>';
+      html += '</tr>';
+    }
+    html += '</tbody></table><p><br></p>';
+    exec('insertHTML', html);
+    closeSheets();
+    toast(`Εισήχθη πίνακας ${r}×${c}`);
+  };
+
+  $('ins-image-btn').onclick = () => { $('img-insert-input').click(); };
+  $('img-insert-input').onchange = e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        // Resize gently so localStorage stays happy on iPhone
+        const maxW = 900;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        exec('insertHTML', `<p><img src="${dataUrl}" alt=""></p><p><br></p>`);
+        closeSheets();
+        toast('Η εικόνα προστέθηκε');
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  $('ins-link-btn').onclick = () => {
+    const url = prompt('Διεύθυνση URL:', 'https://');
+    if (!url || url === 'https://') return;
+    const safeUrl = /^https?:\/\//i.test(url) ? url : 'https://' + url;
+    restoreSelection();
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount && !sel.getRangeAt(0).collapsed) {
+      exec('createLink', safeUrl);
+    } else {
+      exec('insertHTML', `<a href="${escapeHtml(safeUrl)}">${escapeHtml(safeUrl)}</a>`);
+    }
+    closeSheets();
+  };
+
+  $('ins-hr-btn').onclick = () => { exec('insertHTML', '<hr><p><br></p>'); closeSheets(); };
+  $('ins-date-btn').onclick = () => {
+    const now = new Date().toLocaleString('el-GR', {
+      day: '2-digit', month: '2-digit', year: 'numeric',
+      hour: '2-digit', minute: '2-digit'
+    });
+    exec('insertText', now);
+    closeSheets();
+  };
+
+  /* ===================== TABLE TOOLS ===================== */
+  function getActiveCell() {
+    const r = savedRange || (window.getSelection().rangeCount ? window.getSelection().getRangeAt(0) : null);
+    if (!r) return null;
+    let n = r.startContainer.nodeType === 3 ? r.startContainer.parentElement : r.startContainer;
+    while (n && n !== editor) {
+      if (n.tagName === 'TD' || n.tagName === 'TH') return n;
+      n = n.parentElement;
+    }
+    return null;
+  }
+  function checkTableContext() {
+    const cell = getActiveCell();
+    $('table-pill').classList.toggle('show', !!cell);
+  }
+  $('table-pill').onclick = () => openSheet('sheet-table');
+
+  $('tbl-row-above').onclick = () => {
+    const td = getActiveCell(); if (!td) return;
+    const tr = td.parentElement, cols = tr.children.length;
+    const nr = tr.cloneNode(false);
+    for (let i = 0; i < cols; i++) { const c = document.createElement('td'); c.innerHTML = '<br>'; nr.appendChild(c); }
+    tr.parentElement.insertBefore(nr, tr);
+    scheduleSave();
+  };
+  $('tbl-row-below').onclick = () => {
+    const td = getActiveCell(); if (!td) return;
+    const tr = td.parentElement, cols = tr.children.length;
+    const nr = tr.cloneNode(false);
+    for (let i = 0; i < cols; i++) { const c = document.createElement('td'); c.innerHTML = '<br>'; nr.appendChild(c); }
+    tr.parentElement.insertBefore(nr, tr.nextSibling);
+    scheduleSave();
+  };
+  $('tbl-col-left').onclick = () => {
+    const td = getActiveCell(); if (!td) return;
+    const idx = td.cellIndex, tbl = td.closest('table');
+    Array.from(tbl.rows).forEach(r => { const c = document.createElement('td'); c.innerHTML = '<br>'; r.insertBefore(c, r.cells[idx]); });
+    scheduleSave();
+  };
+  $('tbl-col-right').onclick = () => {
+    const td = getActiveCell(); if (!td) return;
+    const idx = td.cellIndex, tbl = td.closest('table');
+    Array.from(tbl.rows).forEach(r => { const c = document.createElement('td'); c.innerHTML = '<br>'; r.insertBefore(c, r.cells[idx + 1] || null); });
+    scheduleSave();
+  };
+  $('tbl-del-row').onclick = () => {
+    const td = getActiveCell(); if (!td) return;
+    const tbl = td.closest('table');
+    if (tbl.rows.length <= 1) tbl.remove();
+    else td.parentElement.remove();
+    checkTableContext(); scheduleSave(); closeSheets();
+  };
+  $('tbl-del-col').onclick = () => {
+    const td = getActiveCell(); if (!td) return;
+    const idx = td.cellIndex, tbl = td.closest('table');
+    if (tbl.rows[0].cells.length <= 1) tbl.remove();
+    else Array.from(tbl.rows).forEach(r => { if (r.cells[idx]) r.cells[idx].remove(); });
+    checkTableContext(); scheduleSave(); closeSheets();
+  };
+  $('tbl-apply-props').onclick = () => {
+    const td = getActiveCell(); if (!td) return;
+    const tbl = td.closest('table');
+    const bw = Math.max(0, Math.min(6, parseInt($('tbl-border-w').value, 10) || 0));
+    tbl.querySelectorAll('td,th').forEach(c => {
+      c.style.borderWidth = bw + 'px';
+      c.style.borderStyle = bw === 0 ? 'none' : 'solid';
+    });
+    td.style.backgroundColor = $('tbl-cell-bg').value;
+    scheduleSave();
+    toast('Ενημερώθηκε ο πίνακας');
+  };
+  $('tbl-del').onclick = () => {
+    const td = getActiveCell(); if (!td) return;
+    if (confirm('Διαγραφή ολόκληρου του πίνακα;')) {
+      td.closest('table').remove();
+      checkTableContext(); scheduleSave(); closeSheets();
+    }
+  };
+
+  /* ===================== FIND & REPLACE ===================== */
+  function collectTextNodes(root) {
+    const out = [], walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = walker.nextNode())) { if (n.nodeValue.length > 0) out.push(n); }
+    return out;
+  }
+  function scanMatches() {
+    const q = $('find-q').value;
+    findMatches = [];
+    if (!q) { $('find-status').textContent = ''; return; }
+    const cs = $('find-case').checked;
+    const needle = cs ? q : q.toLowerCase();
+    collectTextNodes(editor).forEach(node => {
+      const hay = cs ? node.nodeValue : node.nodeValue.toLowerCase();
+      let idx = 0;
+      while ((idx = hay.indexOf(needle, idx)) !== -1) {
+        findMatches.push({ node, start: idx, end: idx + q.length });
+        idx += q.length;
+      }
+    });
+    if (findMatches.length === 0) {
+      findIdx = -1;
+      $('find-status').textContent = 'Δεν βρέθηκαν αποτελέσματα.';
+    } else {
+      if (findIdx >= findMatches.length || findIdx < 0) findIdx = 0;
+      $('find-status').textContent = `Αποτέλεσμα ${findIdx + 1} από ${findMatches.length}`;
+    }
+  }
+  function selectMatch(i) {
+    if (!findMatches[i]) return;
+    const m = findMatches[i];
+    const r = document.createRange();
+    r.setStart(m.node, m.start);
+    r.setEnd(m.node, m.end);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+    savedRange = r.cloneRange();
+    const el = m.node.parentElement;
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('find-status').textContent = `Αποτέλεσμα ${i + 1} από ${findMatches.length}`;
+  }
+  $('find-q').addEventListener('input', () => { findIdx = 0; scanMatches(); });
+  $('find-case').addEventListener('change', () => { findIdx = 0; scanMatches(); });
+  $('find-next').onclick = () => {
+    scanMatches();
+    if (!findMatches.length) return;
+    findIdx = (findIdx + 1) % findMatches.length;
+    selectMatch(findIdx);
+  };
+  $('find-prev').onclick = () => {
+    scanMatches();
+    if (!findMatches.length) return;
+    findIdx = (findIdx - 1 + findMatches.length) % findMatches.length;
+    selectMatch(findIdx);
+  };
+  $('find-replace').onclick = () => {
+    scanMatches();
+    if (!findMatches.length || findIdx < 0) return;
+    const m = findMatches[findIdx];
+    const rep = $('find-r').value;
+    m.node.nodeValue = m.node.nodeValue.slice(0, m.start) + rep + m.node.nodeValue.slice(m.end);
+    record(); scheduleSave();
+    scanMatches();
+    if (findMatches.length) selectMatch(findIdx);
+  };
+  $('find-replace-all').onclick = () => {
+    const q = $('find-q').value;
+    if (!q) return;
+    const rep = $('find-r').value;
+    const cs = $('find-case').checked;
+    const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), cs ? 'g' : 'gi');
+    let count = 0;
+    collectTextNodes(editor).forEach(node => {
+      node.nodeValue = node.nodeValue.replace(re, () => { count++; return rep; });
+    });
+    scheduleSave();
+    scanMatches();
+    toast(count ? `Αντικαταστάθηκαν ${count} εμφανίσεις` : 'Δεν βρέθηκε το κείμενο');
+  };
+
+  /* ===================== WORD COUNT & STATUS ===================== */
+  function getStats() {
+    const text = (editor.innerText || '').trim();
+    const words = text ? text.split(/\s+/).filter(Boolean).length : 0;
+    const chars = text.length;
+    const charsNs = text.replace(/\s+/g, '').length;
+    const paras = text ? text.split(/\n+/).filter(p => p.trim()).length : 0;
+    const pages = Math.max(1, Math.ceil(words / 420));
+    const mins = Math.max(0, Math.ceil(words / 200));
+    return { words, chars, charsNs, paras, pages, mins };
+  }
+  function updateStatus() {
+    const s = getStats();
+    $('status-counts').textContent = `${s.words} λέξεις · ${settings.pageSize} · ${settings.zoom}%`;
+  }
+  $('btn-stats').onclick = () => {
+    const s = getStats();
+    $('st-words').textContent = s.words;
+    $('st-chars').textContent = s.chars;
+    $('st-chars-ns').textContent = s.charsNs;
+    $('st-paras').textContent = s.paras;
+    $('st-pages').textContent = s.pages;
+    $('st-time').textContent = s.mins + '′';
+    openSheet('sheet-stats');
+  };
+
+  /* ===================== DOCUMENTS LIST ===================== */
+  function renderDocsList() {
+    const box = $('docs-list');
+    box.innerHTML = '';
+    docs.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0)).forEach(d => {
+      const row = document.createElement('div');
+      row.className = 'doc-item' + (d.id === activeId ? ' current' : '');
+      const info = document.createElement('button');
+      info.className = 'doc-item-info';
+      const dt = new Date(d.updated || Date.now()).toLocaleDateString('el-GR', { day: '2-digit', month: '2-digit' });
+      info.innerHTML = `<div class="doc-item-title">${escapeHtml(d.title)}</div><div class="doc-item-meta">Ενημέρωση: ${dt}</div>`;
+      info.onclick = () => { loadDoc(d.id); closeSheets(); };
+      row.appendChild(info);
+
+      if (docs.length > 1) {
+        const del = document.createElement('button');
+        del.className = 'icon-btn';
+        del.style.color = 'var(--danger)';
+        del.textContent = '🗑';
+        del.onclick = () => {
+          if (!confirm(`Διαγραφή του "${d.title}";`)) return;
+          docs = docs.filter(x => x.id !== d.id);
+          if (activeId === d.id) loadDoc(docs[0].id);
+          else persistDocs();
+          renderDocsList();
+        };
+        row.appendChild(del);
+      }
+      box.appendChild(row);
+    });
+  }
+
+  $('doc-new-btn').onclick = () => {
+    const d = { id: uid(), title: 'Νέο έγγραφο ' + (docs.length + 1), html: '<p><br></p>', header: '', footer: '', updated: Date.now() };
+    docs.push(d);
+    loadDoc(d.id);
+    closeSheets();
+    toast('Δημιουργήθηκε νέο έγγραφο');
+  };
+
+  $('btn-rename').onclick = () => {
+    const d = currentDoc();
+    const name = prompt('Όνομα εγγράφου:', d.title);
+    if (name && name.trim()) {
+      d.title = name.trim();
+      $('doc-title').textContent = d.title;
+      persistDocs();
+    }
+  };
+
+  /* ===================== IMPORT & EXPORT (ZERO-DEPENDENCY DOCX!) ===================== */
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function escapeXml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
+  }
+  function downloadBlob(blob, filename) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  function safeFileBase() {
+    return (currentDoc().title || 'document').replace(/[\\/:*?"<>|]/g, '_').trim() || 'document';
+  }
+
+  // Export HTML
+  $('exp-html').onclick = () => {
+    const d = currentDoc();
+    const full = `<!DOCTYPE html><html lang="el"><head><meta charset="utf-8"><title>${escapeHtml(d.title)}</title>` +
+      `<style>body{font-family:"Times New Roman",serif;max-width:800px;margin:24px auto;padding:0 16px;line-height:1.45}` +
+      `table{border-collapse:collapse;width:100%}td,th{border:1px solid #94a3b8;padding:6px 8px}img{max-width:100%}</style>` +
+      `</head><body>${editor.innerHTML}</body></html>`;
+    downloadBlob(new Blob([full], { type: 'text/html;charset=utf-8' }), safeFileBase() + '.html');
+    toast('Εξαγωγή HTML ολοκληρώθηκε');
+  };
+
+  // Export TXT
+  $('exp-txt').onclick = () => {
+    downloadBlob(new Blob([editor.innerText || ''], { type: 'text/plain;charset=utf-8' }), safeFileBase() + '.txt');
+    toast('Εξαγωγή TXT ολοκληρώθηκε');
+  };
+
+  // Print / PDF
+  function triggerPrint() { closeSheets(); setTimeout(() => window.print(), 220); }
+  $('exp-pdf').onclick = triggerPrint;
+  $('btn-print-quick').onclick = triggerPrint;
+
+  // --- Minimal Pure-JS ZIP (CRC32 + Store) for offline .docx export ---
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[i] = c >>> 0;
+    }
+    return t;
+  })();
+  function crc32(bytes) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  function u16(n) { return [n & 0xFF, (n >>> 8) & 0xFF]; }
+  function u32(n) { return [n & 0xFF, (n >>> 8) & 0xFF, (n >>> 16) & 0xFF, (n >>> 24) & 0xFF]; }
+
+  function buildZip(files) {
+    const enc = new TextEncoder();
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+
+    files.forEach(f => {
+      const nameB = enc.encode(f.name);
+      const dataB = typeof f.data === 'string' ? enc.encode(f.data) : f.data;
+      const crc = crc32(dataB);
+      const lh = new Uint8Array([
+        0x50, 0x4b, 0x03, 0x04, ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0),
+        ...u32(crc), ...u32(dataB.length), ...u32(dataB.length),
+        ...u16(nameB.length), ...u16(0)
+      ]);
+      localParts.push(lh, nameB, dataB);
+
+      const ch = new Uint8Array([
+        0x50, 0x4b, 0x01, 0x02, ...u16(20), ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0),
+        ...u32(crc), ...u32(dataB.length), ...u32(dataB.length),
+        ...u16(nameB.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset)
+      ]);
+      centralParts.push(ch, nameB);
+      offset += lh.length + nameB.length + dataB.length;
+    });
+
+    let cSize = 0;
+    centralParts.forEach(p => cSize += p.length);
+    const eocd = new Uint8Array([
+      0x50, 0x4b, 0x05, 0x06, ...u16(0), ...u16(0),
+      ...u16(files.length), ...u16(files.length),
+      ...u32(cSize), ...u32(offset), ...u16(0)
+    ]);
+    return new Blob([...localParts, ...centralParts, eocd], {
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    });
+  }
+
+  function rgbHex(c) {
+    if (!c) return null;
+    let m = c.match(/^#([0-9a-f]{6})$/i);
+    if (m) return m[1].toUpperCase();
+    m = c.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/);
+    if (!m || m[4] === '0') return null;
+    return m.slice(1, 4).map(v => Number(v).toString(16).padStart(2, '0')).join('').toUpperCase();
+  }
+  const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+  const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
+  const BLOCK = /^(P|DIV|H[1-6]|UL|OL|LI|TABLE|TBODY|THEAD|TFOOT|TR|TD|TH|HR|BLOCKQUOTE)$/;
+  const textRun = (t, rPr = '') => `<w:r>${rPr}<w:t xml:space="preserve">${escapeXml(t.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, ''))}</w:t></w:r>`;
+
+  function runs(n, st, pack) {
+    if (n.nodeType === 3) {
+      const x = (st.b ? '<w:b/>' : '') + (st.i ? '<w:i/>' : '') + (st.s ? '<w:strike/>' : '') +
+        (st.color ? `<w:color w:val="${st.color}"/>` : '') + `<w:sz w:val="${st.sz}"/>` + (st.u ? '<w:u w:val="single"/>' : '') +
+        (st.fill ? `<w:shd w:val="clear" w:fill="${st.fill}"/>` : '') + (st.va ? `<w:vertAlign w:val="${st.va}"/>` : '');
+      return n.nodeValue ? textRun(n.nodeValue, `<w:rPr>${x}</w:rPr>`) : '';
+    }
+    if (n.nodeType !== 1) return '';
+    const tag = n.tagName, css = n.style;
+    if (tag === 'BR') return '<w:r><w:br/></w:r>';
+    if (tag === 'IMG') return pack.image(n);
+    st = Object.assign({}, st);
+    if (/^(B|STRONG)$/.test(tag) || css.fontWeight === 'bold' || Number(css.fontWeight) >= 600) st.b = true;
+    if (/^(I|EM)$/.test(tag) || css.fontStyle === 'italic') st.i = true;
+    const deco = css.textDecoration || css.textDecorationLine || '';
+    if (tag === 'U' || tag === 'A' || deco.includes('underline')) st.u = true;
+    if (tag === 'S' || tag === 'STRIKE' || deco.includes('line-through')) st.s = true;
+    if (tag === 'SUP') st.va = 'superscript';
+    if (tag === 'SUB') st.va = 'subscript';
+    st.color = rgbHex(css.color) || rgbHex(n.getAttribute('color')) || (tag === 'A' ? '1D4ED8' : st.color);
+    st.fill = rgbHex(css.backgroundColor) || st.fill;
+    const pt = (css.fontSize || '').match(/([\d.]+)pt/);
+    if (pt) st.sz = Math.round(pt[1] * 2);
+    const inner = Array.from(n.childNodes).map(c => runs(c, st, pack)).join('');
+    const href = tag === 'A' && n.getAttribute('href');
+    return href && /^(https?|mailto):/i.test(href) ? `<w:hyperlink r:id="${pack.rel('hyperlink', href, true)}">${inner}</w:hyperlink>` : inner;
+  }
+
+  function blocks(root, ctx, pack) {
+    let xml = '', buf = '', prefix = ctx.prefix || '';
+    const para = body => {
+      const pPr = (ctx.depth ? `<w:ind w:left="${ctx.depth * 720}"/>` : '') + (ctx.jc ? `<w:jc w:val="${ctx.jc}"/>` : '');
+      const out = `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ''}${prefix ? textRun(prefix) : ''}${body}</w:p>`;
+      prefix = ''; return out;
+    };
+    const flush = () => { if (buf) xml += para(buf); buf = ''; };
+    root.childNodes.forEach(n => {
+      const tag = n.nodeName;
+      if (!BLOCK.test(tag)) {
+        if (n.nodeType === 3 && !n.nodeValue.trim() && !buf) return;
+        buf += runs(n, ctx.st, pack); return;
+      }
+      flush();
+      if (tag === 'HR') xml += '<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:color="CBD5E1"/></w:pBdr></w:pPr></w:p>';
+      else if (tag === 'TABLE') {
+        const rows = Array.from(n.rows);
+        const cols = Math.max(1, ...rows.map(r => Array.from(r.cells).reduce((a, c) => a + c.colSpan, 0)));
+        xml += '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>' +
+          ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(b => `<w:${b} w:val="single" w:sz="4" w:color="94A3B8"/>`).join('') +
+          `</w:tblBorders></w:tblPr><w:tblGrid>${'<w:gridCol/>'.repeat(cols)}</w:tblGrid>` +
+          rows.map(r => '<w:tr>' + Array.from(r.cells).map(c => {
+            const fill = rgbHex(c.style.backgroundColor);
+            const tcPr = (c.colSpan > 1 ? `<w:gridSpan w:val="${c.colSpan}"/>` : '') + (fill ? `<w:shd w:val="clear" w:fill="${fill}"/>` : '');
+            const body = blocks(c, { st: ctx.st }, pack);
+            return `<w:tc><w:tcPr>${tcPr}</w:tcPr>${body.endsWith('</w:p>') || body.endsWith('<w:p/>') ? body : body + '<w:p/>'}</w:tc>`;
+          }).join('') + '</w:tr>').join('') + '</w:tbl>';
+      } else if (tag === 'UL' || tag === 'OL') {
+        let num = 0;
+        const depth = (ctx.depth || 0) + 1;
+        Array.from(n.children).forEach(li => {
+          if (li.tagName === 'LI') xml += blocks(li, { st: ctx.st, depth, prefix: tag === 'UL' ? '• ' : `${++num}. ` }, pack) || '<w:p/>';
+          else { const wrap = document.createElement('div'); wrap.appendChild(li.cloneNode(true)); xml += blocks(wrap, { st: ctx.st, depth }, pack); }
+        });
+      } else {
+        const st = Object.assign({}, ctx.st);
+        const h = { H1: [40, '1F3864'], H2: [32, '2F5496'], H3: [28, '2F5496'] }[tag];
+        if (h) { st.b = true; st.sz = h[0]; st.color = h[1]; }
+        const css = n.style;
+        if (css.fontWeight === 'bold' || Number(css.fontWeight) >= 600) st.b = true;
+        if (css.fontStyle === 'italic') st.i = true;
+        st.color = rgbHex(css.color) || st.color;
+        const pt = css.fontSize.match(/([\d.]+)pt/);
+        if (pt) st.sz = Math.round(pt[1] * 2);
+        const jc = { left: 'left', center: 'center', right: 'right', justify: 'both' }[css.textAlign] || ctx.jc;
+        const body = blocks(n, { st, jc, depth: ctx.depth, prefix }, pack);
+        prefix = '';
+        xml += body || para('');
+      }
+    });
+    flush();
+    return xml;
+  }
+
+  $('exp-docx').onclick = () => {
+    const tw = mm => Math.round(mm * 56.6929);
+    let [w, h] = PAGE_MM[settings.pageSize] || PAGE_MM.A4;
+    const land = settings.orientation === 'landscape';
+    if (land) [w, h] = [h, w];
+    const [mt, mb, ml, mr] = settings.margins;
+    const rels = [], files = [];
+    let pics = 0;
+    const pack = {
+      rel(type, target, external) {
+        const id = 'rId' + (rels.length + 10);
+        rels.push(`<Relationship Id="${id}" Type="${REL}${type}" Target="${escapeXml(target)}"${external ? ' TargetMode="External"' : ''}/>`);
+        return id;
+      },
+      image(img) {
+        const m = (img.getAttribute('src') || '').match(/^data:image\/(png|jpe?g|gif|webp);base64,(.+)$/i);
+        if (!m) return '';
+        const n = ++pics, name = `media/image${n}.${m[1].toLowerCase()}`;
+        files.push({ name: 'word/' + name, data: Uint8Array.from(atob(m[2]), c => c.charCodeAt(0)) });
+        const nw = img.naturalWidth || 400, nh = img.naturalHeight || 300;
+        const cx = Math.round(Math.min(nw * 9525, (w - ml - mr) * 36000)), cy = Math.round(cx * nh / nw);
+        const id = this.rel('image', name);
+        return `<w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${n}" name="image${n}"/>` +
+          `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
+          `<pic:nvPicPr><pic:cNvPr id="${n}" name="image${n}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
+          `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+      }
+    };
+    const body = blocks(editor, { st: { sz: 24 } }, pack) || '<w:p/>';
+    const d = currentDoc(), overrides = [];
+    let refs = '';
+    [['header', 'hdr', d.header], ['footer', 'ftr', d.footer]].forEach(([kind, root, text]) => {
+      if (!text) return;
+      refs += `<w:${kind}Reference w:type="default" r:id="${pack.rel(kind, kind + '1.xml')}"/>`;
+      files.push({ name: `word/${kind}1.xml`, data: `<w:${root} ${NS}><w:p>${textRun(text)}</w:p></w:${root}>` });
+      overrides.push(`<Override PartName="/word/${kind}1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.${kind}+xml"/>`);
+    });
+    const types = '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+      ['png', 'jpeg', 'jpg', 'gif', 'webp'].map(e => `<Default Extension="${e}" ContentType="image/${e === 'jpg' ? 'jpeg' : e}"/>`).join('') +
+      '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' + overrides.join('') + '</Types>';
+    const wrap = list => `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${list}</Relationships>`;
+    downloadBlob(buildZip([
+      { name: '[Content_Types].xml', data: types },
+      { name: '_rels/.rels', data: wrap(`<Relationship Id="rId1" Type="${REL}officeDocument" Target="word/document.xml"/>`) },
+      { name: 'word/_rels/document.xml.rels', data: wrap(rels.join('')) },
+      { name: 'word/document.xml', data: `<w:document ${NS}><w:body>${body}<w:sectPr>${refs}<w:pgSz w:w="${tw(w)}" w:h="${tw(h)}"${land ? ' w:orient="landscape"' : ''}/><w:pgMar w:top="${tw(mt)}" w:right="${tw(mr)}" w:bottom="${tw(mb)}" w:left="${tw(ml)}" w:header="708" w:footer="708"/></w:sectPr></w:body></w:document>` },
+      ...files
+    ]), safeFileBase() + '.docx');
+    toast('Εξαγωγή Word (.docx) ολοκληρώθηκε');
+  };
+
+  // --- Import (.docx via native DecompressionStream + Central Directory, plus .html/.txt/.md) ---
+  async function readDocx(arrayBuffer) {
+    const parts = {};
+    const view = new DataView(arrayBuffer);
+    const bytes = new Uint8Array(arrayBuffer);
+    const dec = new TextDecoder();
+
+    // Find End of Central Directory (0x06054b50)
+    let eocd = -1;
+    const minPos = Math.max(0, bytes.length - 65558);
+    for (let i = bytes.length - 22; i >= minPos; i--) {
+      if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error('Μη έγκυρο αρχείο .docx (ZIP)');
+
+    const totalEntries = view.getUint16(eocd + 10, true);
+    let cdOffset = view.getUint32(eocd + 16, true);
+
+    for (let i = 0; i < totalEntries; i++) {
+      if (view.getUint32(cdOffset, true) !== 0x02014b50) break;
+      const method = view.getUint16(cdOffset + 10, true);
+      const compSize = view.getUint32(cdOffset + 20, true);
+      const nameLen = view.getUint16(cdOffset + 28, true);
+      const extraLen = view.getUint16(cdOffset + 30, true);
+      const commentLen = view.getUint16(cdOffset + 32, true);
+      const localOff = view.getUint32(cdOffset + 42, true);
+      const name = dec.decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen));
+      if (name.startsWith('word/')) {
+        const lhNameLen = view.getUint16(localOff + 26, true);
+        const lhExtraLen = view.getUint16(localOff + 28, true);
+        const dataStart = localOff + 30 + lhNameLen + lhExtraLen;
+        const comp = bytes.subarray(dataStart, dataStart + compSize);
+        if (method === 0) parts[name] = comp;
+        else if (method === 8 && typeof DecompressionStream !== 'undefined') {
+          const ds = new DecompressionStream('deflate-raw');
+          const stream = new Blob([comp]).stream().pipeThrough(ds);
+          parts[name] = new Uint8Array(await new Response(stream).arrayBuffer());
+        }
+        else throw new Error('Μη υποστηριζόμενη συμπίεση ZIP');
+      }
+      cdOffset += 46 + nameLen + extraLen + commentLen;
+    }
+    if (!parts['word/document.xml']) throw new Error('Δεν βρέθηκε το word/document.xml');
+    return parts;
+  }
+
+  function docxToHtml(parts) {
+    const parse = name => new DOMParser().parseFromString(new TextDecoder().decode(parts[name] || new Uint8Array()), 'application/xml');
+    const xml = parse('word/document.xml');
+    const all = (el, tag) => Array.from(el.getElementsByTagName(tag));
+    const val = (el, tag) => { const x = all(el, tag)[0]; return x ? x.getAttribute('w:val') : null; };
+    const rels = {};
+    all(parse('word/_rels/document.xml.rels'), 'Relationship').forEach(r => rels[r.getAttribute('Id')] = r.getAttribute('Target'));
+    const numbering = parse('word/numbering.xml');
+    const ordered = (id, lvl) => {
+      const num = all(numbering, 'w:num').find(n => n.getAttribute('w:numId') === id);
+      const abs = num && all(numbering, 'w:abstractNum').find(a => a.getAttribute('w:abstractNumId') === val(num, 'w:abstractNumId'));
+      const level = abs && all(abs, 'w:lvl').find(l => l.getAttribute('w:ilvl') === lvl);
+      return !!level && val(level, 'w:numFmt') !== 'bullet';
+    };
+    const picture = run => all(run, 'a:blip').map(b => {
+      const target = (rels[b.getAttribute('r:embed')] || '').replace(/^\/?(word\/)?/, '');
+      const data = parts['word/' + target], ext = target.split('.').pop().toLowerCase();
+      if (!data || !/^(png|jpe?g|gif|webp)$/.test(ext)) return '';
+      let bin = ''; data.forEach(c => bin += String.fromCharCode(c));
+      return `<img src="data:image/${ext === 'jpg' ? 'jpeg' : ext};base64,${btoa(bin)}">`;
+    }).join('');
+    const on = (el, tag) => all(el, tag).length > 0 && !['0', 'false', 'none'].includes(val(el, tag));
+    const body = xml.getElementsByTagName('w:body')[0];
+    if (!body) return '';
+    const renderP = p => {
+      const pPr = p.getElementsByTagName('w:pPr')[0];
+      let tag = 'p', style = '';
+      if (pPr) {
+        const ps = pPr.getElementsByTagName('w:pStyle')[0];
+        if (ps) {
+          const v = (ps.getAttribute('w:val') || '').toLowerCase();
+          if (v.includes('heading1')) tag = 'h1';
+          else if (v.includes('heading2')) tag = 'h2';
+          else if (v.includes('heading3')) tag = 'h3';
+        }
+        const jc = pPr.getElementsByTagName('w:jc')[0];
+        if (jc) {
+          const v = jc.getAttribute('w:val');
+          const a = v === 'both' ? 'justify' : v;
+          if (/^(left|center|right|justify)$/.test(a)) style = ` style="text-align:${a}"`;
+        }
+      }
+      let inner = '';
+      const collect = ch => {
+        if (ch.nodeName === 'w:hyperlink') {
+          const href = rels[ch.getAttribute('r:id')], before = inner.length;
+          Array.from(ch.childNodes).forEach(collect);
+          if (href) inner = inner.slice(0, before) + `<a href="${escapeHtml(href)}">${inner.slice(before)}</a>`;
+        }
+        if (/^w:(ins|smartTag|sdt|sdtContent)$/.test(ch.nodeName)) Array.from(ch.childNodes).forEach(collect);
+        if (ch.nodeName === 'w:r') {
+          const rPr = ch.getElementsByTagName('w:rPr')[0];
+          let css = '', pre = '', post = '';
+          if (rPr) {
+            if (on(rPr, 'w:b')) { pre += '<b>'; post = '</b>' + post; }
+            if (on(rPr, 'w:i')) { pre += '<i>'; post = '</i>' + post; }
+            if (on(rPr, 'w:u')) { pre += '<u>'; post = '</u>' + post; }
+            if (on(rPr, 'w:strike')) { pre += '<s>'; post = '</s>' + post; }
+            const col = rPr.getElementsByTagName('w:color')[0];
+            if (col && /^[0-9a-f]{6}$/i.test(col.getAttribute('w:val'))) css += `color:#${col.getAttribute('w:val')};`;
+            const sz = rPr.getElementsByTagName('w:sz')[0];
+            if (sz && sz.getAttribute('w:val')) css += `font-size:${Number(sz.getAttribute('w:val')) / 2}pt;`;
+          }
+          let txt = '';
+          Array.from(ch.childNodes).forEach(rc => {
+            if (rc.nodeName === 'w:t') txt += escapeHtml(rc.textContent);
+            else if (rc.nodeName === 'w:br') txt += '<br>';
+            else if (rc.nodeName === 'w:tab') txt += '&nbsp;&nbsp;&nbsp;&nbsp;';
+            else if (rc.nodeName === 'w:drawing') txt += picture(rc);
+          });
+          if (css) inner += `${pre}<span style="${css}">${txt}</span>${post}`;
+          else inner += `${pre}${txt}${post}`;
+        }
+      };
+      Array.from(p.childNodes).forEach(collect);
+      const numId = pPr && val(pPr, 'w:numId');
+      if (numId && numId !== '0') {
+        const lvl = val(pPr, 'w:ilvl') || '0', list = ordered(numId, lvl) ? 'ol' : 'ul';
+        return `<${list}${lvl > 0 ? ` style="margin-left:${Number(lvl) * 1.6}em"` : ''} data-list="${numId}-${lvl}"><li${style}>${inner || '<br>'}</li></${list}>`;
+      }
+      return `<${tag}${style}>${inner || '<br>'}</${tag}>`;
+    };
+    let out = '';
+    Array.from(body.childNodes).forEach(n => {
+      if (n.nodeName === 'w:p') out += renderP(n);
+      else if (n.nodeName === 'w:tbl') {
+        out += '<table><tbody>';
+        Array.from(n.childNodes).filter(x => x.nodeName === 'w:tr').forEach(tr => {
+          out += '<tr>';
+          Array.from(tr.childNodes).filter(x => x.nodeName === 'w:tc').forEach(tc => {
+            let cellHtml = '';
+            Array.from(tc.childNodes).filter(x => x.nodeName === 'w:p').forEach(p => { cellHtml += renderP(p); });
+            out += `<td>${cellHtml || '<br>'}</td>`;
+          });
+          out += '</tr>';
+        });
+        out += '</tbody></table>';
+      }
+    });
+    const tmp = new DOMParser().parseFromString(out, 'text/html');
+    tmp.querySelectorAll('[data-list]').forEach(list => {
+      const prev = list.previousElementSibling;
+      if (prev && prev.dataset.list === list.dataset.list) { prev.append(...list.children); list.remove(); }
+    });
+    return sanitize(tmp.body.innerHTML);
+  }
+
+  $('doc-import-btn').onclick = () => $('file-open-input').click();
+  $('file-open-input').onchange = async e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    const baseName = file.name.replace(/\.[^.]+$/, '');
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    try {
+      let html = '';
+      if (ext === 'docx') {
+        const buf = await file.arrayBuffer();
+        html = docxToHtml(await readDocx(buf));
+      } else if (ext === 'html' || ext === 'htm') {
+        const raw = await file.text();
+        const parsed = new DOMParser().parseFromString(raw, 'text/html');
+        html = sanitize(parsed.body.innerHTML);
+      } else if (ext === 'rtf') {
+        throw new Error('Τα αρχεία .rtf δεν υποστηρίζονται');
+      } else {
+        const txt = await file.text();
+        html = txt.split(/\r?\n/).map(line => `<p>${escapeHtml(line) || '<br>'}</p>`).join('');
+      }
+      const d = { id: uid(), title: baseName || 'Εισαγμένο έγγραφο', html, header: '', footer: '', updated: Date.now() };
+      docs.push(d);
+      loadDoc(d.id);
+      closeSheets();
+      toast('Άνοιξε το ' + file.name);
+    } catch (err) {
+      toast('Σφάλμα ανοίγματος: ' + (err.message || err));
+    }
+  };
+
+  /* ===================== MORE / PAGE SETUP CONTROLS ===================== */
+  document.querySelectorAll('[data-psize]').forEach(b => b.onclick = () => {
+    settings.pageSize = b.dataset.psize; persistSettings(); applySettingsUI();
+  });
+  document.querySelectorAll('[data-porient]').forEach(b => b.onclick = () => {
+    settings.orientation = b.dataset.porient; persistSettings(); applySettingsUI();
+  });
+  document.querySelectorAll('[data-mpreset]').forEach(b => b.onclick = () => {
+    settings.margins = MARGIN_PRESETS[b.dataset.mpreset].slice(); persistSettings(); applySettingsUI();
+  });
+  ['m-top', 'm-bot', 'm-left', 'm-right'].forEach((id, idx) => {
+    $(id).onchange = () => {
+      settings.margins[idx] = Math.max(5, Math.min(60, parseFloat($(id).value) || 25));
+      persistSettings(); applySettingsUI();
+    };
+  });
+  $('hf-header').oninput = () => {
+    currentDoc().header = $('hf-header').value;
+    $('header-view').textContent = $('hf-header').value;
+    scheduleSave();
+  };
+  $('hf-footer').oninput = () => {
+    currentDoc().footer = $('hf-footer').value;
+    $('footer-view').textContent = $('hf-footer').value;
+    scheduleSave();
+  };
+  $('zoom-range').oninput = () => {
+    settings.zoom = parseInt($('zoom-range').value, 10) || 100;
+    persistSettings(); applySettingsUI();
+  };
+  $('opt-spell').onchange = () => { settings.spellcheck = $('opt-spell').checked; persistSettings(); applySettingsUI(); };
+  $('opt-guides').onchange = () => { settings.guides = $('opt-guides').checked; persistSettings(); applySettingsUI(); };
+  $('opt-dark').onchange = () => { settings.dark = $('opt-dark').checked; persistSettings(); applySettingsUI(); };
+
+  /* ===================== SHEETS ===================== */
+  function openSheet(id) {
+    saveSelection();
+    closeSheets(true);
+    if (id === 'sheet-docs') renderDocsList();
+    $('backdrop').classList.add('open');
+    $(id).classList.add('open');
+  }
+  function closeSheets(keepBackdrop) {
+    document.querySelectorAll('.sheet.open').forEach(s => s.classList.remove('open'));
+    if (!keepBackdrop) $('backdrop').classList.remove('open');
+  }
+  $('backdrop').onclick = () => closeSheets();
+  document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeSheets());
+
+  $('tb-format').addEventListener('pointerdown', e => e.preventDefault());
+  $('tb-format').onclick = () => openSheet('sheet-format');
+  $('tb-insert').addEventListener('pointerdown', e => e.preventDefault());
+  $('tb-insert').onclick = () => openSheet('sheet-insert');
+  $('tb-find').addEventListener('pointerdown', e => e.preventDefault());
+  $('tb-find').onclick = () => { openSheet('sheet-find'); $('find-q').focus(); };
+  $('btn-docs').onclick = () => openSheet('sheet-docs');
+  $('btn-more').onclick = () => openSheet('sheet-more');
+
+  /* ===================== EDITOR EVENTS ===================== */
+  editor.addEventListener('input', () => {
+    scheduleSave();
+    updateStatus();
+  });
+
+  document.addEventListener('click', record, true);
+  editor.addEventListener('beforeinput', e => {
+    if (e.inputType === 'historyUndo' || e.inputType === 'historyRedo') { e.preventDefault(); travel(e.inputType === 'historyUndo' ? -1 : 1); }
+  });
+  ['paste', 'drop'].forEach(type => editor.addEventListener(type, e => {
+    const data = e.clipboardData || e.dataTransfer;
+    const html = data && data.getData('text/html');
+    if (!html) return;
+    e.preventDefault();
+    if (type === 'drop') { const r = document.caretRangeFromPoint && document.caretRangeFromPoint(e.clientX, e.clientY); if (r) savedRange = r; }
+    exec('insertHTML', sanitize(html));
+  }));
+
+  // Handle iOS soft keyboard viewport resize so bottom toolbar stays above keyboard
+  if (window.visualViewport) {
+    const syncViewport = () => {
+      $('app').style.height = window.visualViewport.height + 'px';
+    };
+    window.visualViewport.addEventListener('resize', syncViewport);
+  }
+
+  /* ===================== INIT ===================== */
+  renderSwatches();
+  loadStorage();
+  loadDoc(activeId);
+  applySettingsUI();
+})();
+</script>
+</body>
+</html>
