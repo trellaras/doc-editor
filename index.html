@@ -956,7 +956,7 @@
     toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
   }
 
-  const OK_TAGS = /^(P|DIV|BR|SPAN|B|STRONG|I|EM|U|S|STRIKE|SUP|SUB|H[1-6]|UL|OL|LI|TABLE|TBODY|THEAD|TFOOT|TR|TD|TH|A|IMG|HR|FONT|BLOCKQUOTE)$/;
+  const OK_TAGS = /^(P|DIV|BR|COLGROUP|COL|SPAN|B|STRONG|I|EM|U|S|STRIKE|SUP|SUB|H[1-6]|UL|OL|LI|TABLE|TBODY|THEAD|TFOOT|TR|TD|TH|A|IMG|HR|FONT|BLOCKQUOTE)$/;
   const OK_ATTR = { style: v => !/url\s*\(|expression|@import|\\/i.test(v), href: v => /^(https?:|mailto:|#)/i.test(v),
     src: v => /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(v), alt: () => true, colspan: v => /^\d+$/.test(v),
     rowspan: v => /^\d+$/.test(v), color: () => true, size: () => true, face: () => true };
@@ -1415,12 +1415,14 @@
   };
   $('tbl-col-left').onclick = () => {
     const td = getActiveCell(); if (!td) return;
+    td.closest('table').querySelector(':scope > colgroup')?.remove();
     const idx = td.cellIndex, tbl = td.closest('table');
     Array.from(tbl.rows).forEach(r => { const c = document.createElement('td'); c.innerHTML = '<br>'; r.insertBefore(c, r.cells[idx]); });
     scheduleSave();
   };
   $('tbl-col-right').onclick = () => {
     const td = getActiveCell(); if (!td) return;
+    td.closest('table').querySelector(':scope > colgroup')?.remove();
     const idx = td.cellIndex, tbl = td.closest('table');
     Array.from(tbl.rows).forEach(r => { const c = document.createElement('td'); c.innerHTML = '<br>'; r.insertBefore(c, r.cells[idx + 1] || null); });
     scheduleSave();
@@ -1434,6 +1436,7 @@
   };
   $('tbl-del-col').onclick = () => {
     const td = getActiveCell(); if (!td) return;
+    td.closest('table').querySelector(':scope > colgroup')?.remove();
     const idx = td.cellIndex, tbl = td.closest('table');
     if (tbl.rows[0].cells.length <= 1) tbl.remove();
     else Array.from(tbl.rows).forEach(r => { if (r.cells[idx]) r.cells[idx].remove(); });
@@ -1772,16 +1775,35 @@
       flush();
       if (tag === 'HR') xml += '<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:color="CBD5E1"/></w:pBdr></w:pPr></w:p>';
       else if (tag === 'TABLE') {
-        const rows = Array.from(n.rows);
-        const cols = Math.max(1, ...rows.map(r => Array.from(r.cells).reduce((a, c) => a + c.colSpan, 0)));
+        const grid = [];
+        Array.from(n.rows).forEach((r, y) => {
+          grid[y] = grid[y] || [];
+          let x = 0;
+          Array.from(r.cells).forEach(c => {
+            while (grid[y][x]) x++;
+            for (let dy = 0; dy < c.rowSpan && y + dy < n.rows.length; dy++) {
+              grid[y + dy] = grid[y + dy] || [];
+              for (let dx = 0; dx < c.colSpan; dx++) grid[y + dy][x + dx] = { c, first: !dy, lead: !dx };
+            }
+            x += c.colSpan;
+          });
+        });
+        const cols = Math.max(1, ...grid.map(r => r.length));
+        const pct = Array.from(n.querySelectorAll(':scope > colgroup > col')).map(c => parseFloat(c.style.width));
+        const gridXml = Array.from({ length: cols }, (_, i) => `<w:gridCol w:w="${Math.round((pct.length === cols && pct[i] || 100 / cols) * 90)}"/>`).join('');
         xml += '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>' +
           ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(b => `<w:${b} w:val="single" w:sz="4" w:color="94A3B8"/>`).join('') +
-          `</w:tblBorders></w:tblPr><w:tblGrid>${'<w:gridCol/>'.repeat(cols)}</w:tblGrid>` +
-          rows.map(r => '<w:tr>' + Array.from(r.cells).map(c => {
-            const fill = rgbHex(c.style.backgroundColor);
-            const tcPr = (c.colSpan > 1 ? `<w:gridSpan w:val="${c.colSpan}"/>` : '') + (fill ? `<w:shd w:val="clear" w:fill="${fill}"/>` : '');
-            const body = blocks(c, { st: ctx.st }, pack);
-            return `<w:tc><w:tcPr>${tcPr}</w:tcPr>${body.endsWith('</w:p>') || body.endsWith('<w:p/>') ? body : body + '<w:p/>'}</w:tc>`;
+          `</w:tblBorders></w:tblPr><w:tblGrid>${gridXml}</w:tblGrid>` +
+          grid.map(r => '<w:tr>' + Array.from(r, slot => {
+            if (!slot) return '<w:tc><w:p/></w:tc>';
+            if (!slot.lead) return '';
+            const c = slot.c, fill = rgbHex(c.style.backgroundColor);
+            const tcPr = (c.colSpan > 1 ? `<w:gridSpan w:val="${c.colSpan}"/>` : '') +
+              (c.rowSpan > 1 ? `<w:vMerge${slot.first ? ' w:val="restart"' : ''}/>` : '') +
+              (fill ? `<w:shd w:val="clear" w:fill="${fill}"/>` : '');
+            let body = slot.first ? blocks(c, { st: ctx.st }, pack) : '';
+            if (!body.endsWith('</w:p>') && !body.endsWith('<w:p/>')) body += '<w:p/>';
+            return `<w:tc><w:tcPr>${tcPr}</w:tcPr>${body}</w:tc>`;
           }).join('') + '</w:tr>').join('') + '</w:tbl>';
       } else if (tag === 'UL' || tag === 'OL') {
         let num = 0;
@@ -1990,23 +2012,46 @@
       }
       return `<${tag}${style}>${inner || '<br>'}</${tag}>`;
     };
-    let out = '';
-    Array.from(body.childNodes).forEach(n => {
-      if (n.nodeName === 'w:p') out += renderP(n);
-      else if (n.nodeName === 'w:tbl') {
-        out += '<table><tbody>';
-        Array.from(n.childNodes).filter(x => x.nodeName === 'w:tr').forEach(tr => {
-          out += '<tr>';
-          Array.from(tr.childNodes).filter(x => x.nodeName === 'w:tc').forEach(tc => {
-            let cellHtml = '';
-            Array.from(tc.childNodes).filter(x => x.nodeName === 'w:p').forEach(p => { cellHtml += renderP(p); });
-            out += `<td>${cellHtml || '<br>'}</td>`;
-          });
-          out += '</tr>';
+    const kids = (el, tag) => Array.from(el.children).flatMap(c =>
+      c.nodeName === tag ? [c] : /^w:(sdt|sdtContent|customXml|ins)$/.test(c.nodeName) ? kids(c, tag) : []);
+    const renderTable = tbl => {
+      const grid = kids(tbl, 'w:tblGrid')[0];
+      const widths = grid ? kids(grid, 'w:gridCol').map(c => Number(c.getAttribute('w:w')) || 0) : [];
+      const total = widths.reduce((a, b) => a + b, 0);
+      const open = {}, rows = [];
+      kids(tbl, 'w:tr').forEach(tr => {
+        const trPr = kids(tr, 'w:trPr')[0];
+        let col = Number(trPr && val(trPr, 'w:gridBefore')) || 0;
+        const cells = col ? [{ span: col, rows: 1, html: '<br>', fill: null }] : [];
+        kids(tr, 'w:tc').forEach(tc => {
+          const pr = kids(tc, 'w:tcPr')[0];
+          const span = Number(pr && val(pr, 'w:gridSpan')) || 1;
+          const merge = pr && kids(pr, 'w:vMerge')[0];
+          if (merge && merge.getAttribute('w:val') !== 'restart' && open[col]) open[col].rows++;
+          else {
+            const shd = pr && kids(pr, 'w:shd')[0];
+            const html = Array.from(tc.children).map(c => c.nodeName === 'w:tbl' ? renderTable(c) : c.nodeName === 'w:p' ? renderP(c) :
+              c.nodeName === 'w:sdt' ? kids(c, 'w:p').map(renderP).join('') : '').join('');
+            const cell = { span, rows: 1, html: html || '<br>', fill: shd && shd.getAttribute('w:fill') };
+            cells.push(cell);
+            open[col] = merge ? cell : null;
+          }
+          col += span;
         });
-        out += '</tbody></table>';
-      }
+        rows.push(cells);
+      });
+      const cg = total ? '<colgroup>' + widths.map(w => `<col style="width:${(w * 100 / total).toFixed(2)}%">`).join('') + '</colgroup>' : '';
+      return `<table>${cg}<tbody>` + rows.map(r => '<tr>' + r.map(c =>
+        `<td${c.span > 1 ? ` colspan="${c.span}"` : ''}${c.rows > 1 ? ` rowspan="${c.rows}"` : ''}${/^[0-9a-f]{6}$/i.test(c.fill || '') ? ` style="background-color:#${c.fill}"` : ''}>${c.html}</td>`
+      ).join('') + '</tr>').join('') + '</tbody></table>';
+    };
+    let out = '';
+    const walk = el => Array.from(el.children).forEach(n => {
+      if (n.nodeName === 'w:p') out += renderP(n);
+      else if (n.nodeName === 'w:tbl') out += renderTable(n);
+      else if (/^w:(sdt|sdtContent|customXml|ins)$/.test(n.nodeName)) walk(n);
     });
+    walk(body);
     const tmp = new DOMParser().parseFromString(out, 'text/html');
     tmp.querySelectorAll('[data-list]').forEach(list => {
       const prev = list.previousElementSibling;
